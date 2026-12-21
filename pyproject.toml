@@ -9,6 +9,9 @@ dependencies = [
     "rich==13.7.1",
 ]
 
+[project.scripts]
+arxiv-search = "src.cli.main:main_menu"
+
 [tool.ruff]
 line-length = 120
 target-version = "py39"

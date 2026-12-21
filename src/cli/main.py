@@ -55,7 +55,18 @@ def play_theme():
     except Exception as e:
         print(f"Error opening web browser: {e}")
 
-def _perform_search_and_display(query=None, author=None, title=None, start_date=None, end_date=None, max_results=10, as_json=False):
+def _perform_search_and_display(
+    query=None,
+    author=None,
+    title=None,
+    start_date=None,
+    end_date=None,
+    max_results=10,
+    as_json=False,
+    category=None,
+    sort_by="relevance",
+    sort_order="descending",
+):
     loading_animation = LoadingAnimation("Searching arXiv")
     if not as_json:
         loading_animation.start()
@@ -67,6 +78,9 @@ def _perform_search_and_display(query=None, author=None, title=None, start_date=
             max_results=max_results,
             start_date=start_date,
             end_date=end_date,
+            category=category,
+            sort_by=sort_by,
+            sort_order=sort_order,
         )
         if not as_json:
             loading_animation.stop()
@@ -95,16 +109,39 @@ def _perform_search_and_display(query=None, author=None, title=None, start_date=
         print(f"An unexpected error occurred during search: {e}")
         return []
 
-def perform_cli_search(query=None, author=None, title=None, start_date=None, end_date=None, max_results=10, as_json=False):
+def perform_cli_search(
+    query=None,
+    author=None,
+    title=None,
+    start_date=None,
+    end_date=None,
+    max_results=10,
+    as_json=False,
+    category=None,
+    sort_by="relevance",
+    sort_order="descending",
+):
     if not as_json:
         print_arxiv_logo()
         print("Performing CLI search...")
         if query: print(f"Query: '{query}'")
         if author: print(f"Author: '{author}'")
         if title: print(f"Title: '{title}'")
+        if category: print(f"Category: '{category}'")
         if start_date or end_date:
             print(f"Date range: {start_date or 'any'} to {end_date or 'present'}")
-    _perform_search_and_display(query, author, title, start_date, end_date, max_results=max_results, as_json=as_json)
+    _perform_search_and_display(
+        query,
+        author,
+        title,
+        start_date,
+        end_date,
+        max_results=max_results,
+        as_json=as_json,
+        category=category,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
     if not as_json:
         print("CLI search complete.")
 
@@ -345,6 +382,7 @@ def handle_paper_actions(paper, is_library_paper=False):
         else:
             print("2. Remove from Library")
         print("b. Back to list")
+        print("o. Open PDF URL in browser")
         print("e. Expand (find related papers)") # Added expand option
         print("exit. Exit arXiv Searcher")
         
@@ -355,6 +393,12 @@ def handle_paper_actions(paper, is_library_paper=False):
                 print("Waiting 3 seconds before download to respect arXiv guidelines...")
                 time.sleep(3)
                 download_pdf(paper['pdf_url'], paper['id'], paper['title'])
+            else:
+                print("PDF URL not available for this paper.")
+        elif action == 'o' or action == 'open':
+            if paper.get('pdf_url'):
+                print(f"Opening {paper['pdf_url']} in your web browser...")
+                webbrowser.open(paper['pdf_url'])
             else:
                 print("PDF URL not available for this paper.")
         elif action == '2':

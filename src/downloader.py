@@ -18,13 +18,17 @@ def _sanitize_filename(title):
     # Limit to 180 characters to leave room for paper_id prefix and .pdf
     return sanitized_title[:180]
 
-def download_pdf(pdf_url, paper_id, paper_title):
+def download_pdf(pdf_url, paper_id, paper_title, force=False):
     os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 
     # Include paper_id to prevent filename collisions
     safe_id = _sanitize_filename(paper_id)
     sanitized_title = _sanitize_filename(paper_title)
     filename = os.path.join(DOWNLOAD_DIR, f"{safe_id}_{sanitized_title}.pdf")
+
+    if not force and os.path.exists(filename):
+        print(f"Skipping existing file '{filename}'")
+        return filename
     
     try:
         response = requests.get(pdf_url, stream=True, timeout=REQUEST_TIMEOUT)

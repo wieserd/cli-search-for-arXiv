@@ -59,6 +59,18 @@ class TestArxivApi(unittest.TestCase):
         self.assertEqual(kwargs["timeout"], arxiv_api.REQUEST_TIMEOUT)
         self.assertTrue(arxiv_api.ARXIV_API_URL.startswith("https://"))
 
+    @patch("src.arxiv_api.requests.get")
+    def test_search_arxiv_single_start_date_and_category(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.content = b'<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>'
+        mock_get.return_value = mock_response
+
+        arxiv_api.search_arxiv(category="cs.LG", start_date="2024-01-01", sort_by="submittedDate")
+        _, kwargs = mock_get.call_args
+        self.assertIn("cat:cs.LG", kwargs["params"]["search_query"])
+        self.assertIn("submittedDate:[20240101000000 TO ", kwargs["params"]["search_query"])
+        self.assertEqual(kwargs["params"]["sortBy"], "submittedDate")
+
 
 class TestDownloader(unittest.TestCase):
     def test_sanitize_filename_removes_invalid_and_trailing(self):
@@ -78,6 +90,14 @@ class TestDownloader(unittest.TestCase):
                 self.assertIsNotNone(path)
                 self.assertTrue(os.path.exists(path))
                 self.assertIn("2301.00001v1_", os.path.basename(path))
+
+                # Calling again with force=False should skip the HTTP call
+                mock_get.reset_mock()
+                skipped = downloader.download_pdf(
+                    "https://arxiv.org/pdf/2301.00001", "2301.00001v1", "My Paper: Title"
+                )
+                self.assertEqual(skipped, path)
+                mock_get.assert_not_called()
 
 
 class TestLibraryManager(unittest.TestCase):
@@ -119,6 +139,21 @@ class TestLibraryManager(unittest.TestCase):
         self.assertEqual([p["id"] for p in filtered], ["1"])
         by_title = library_manager.sort_library(papers, "title", "asc")
         self.assertEqual([p["id"] for p in by_title], ["2", "1"])
+
+    def test_export_library_to_bibtex(self):
+        papers = [
+            {
+                "id": "2301.00001v1",
+                "title": "Sample Paper",
+                "authors": ["Alice", "Bob"],
+                "published": "2023-05-01T00:00:00Z",
+                "pdf_url": "https://arxiv.org/pdf/2301.00001v1",
+            }
+        ]
+        bibtex = library_manager.export_library_to_bibtex(papers)
+        self.assertIn("@article{2301_00001v1,", bibtex)
+        self.assertIn("author={Alice and Bob}", bibtex)
+        self.assertIn("year={2023}", bibtex)
 
 
 if __name__ == "__main__":

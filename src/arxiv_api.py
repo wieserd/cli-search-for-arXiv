@@ -22,7 +22,19 @@ _STOPWORDS = {
     "second", "high", "low", "large", "small",
 }
 
-def search_arxiv(query=None, author=None, title=None, id_list=None, max_results=10, start_date=None, end_date=None, start=0):
+def search_arxiv(
+    query=None,
+    author=None,
+    title=None,
+    id_list=None,
+    max_results=10,
+    start_date=None,
+    end_date=None,
+    start=0,
+    category=None,
+    sort_by="relevance",
+    sort_order="descending",
+):
     if id_list:
         params = {
             "id_list": ",".join(id_list) if isinstance(id_list, list) else id_list,
@@ -37,17 +49,19 @@ def search_arxiv(query=None, author=None, title=None, id_list=None, max_results=
             search_parts.append(f"au:{author}")
         if title:
             search_parts.append(f"ti:{title}")
+        if category:
+            search_parts.append(f"cat:{category}")
 
         if not search_parts:
-            raise ValueError("At least one search parameter (query, author, title, or id_list) must be provided.")
+            raise ValueError("At least one search parameter (query, author, title, category, or id_list) must be provided.")
 
         combined_query = " AND ".join(search_parts)
 
         params = {
             "search_query": combined_query,
             "max_results": max_results,
-            "sortBy": "relevance",
-            "sortOrder": "descending",
+            "sortBy": sort_by,
+            "sortOrder": sort_order,
             "start": start
         }
 

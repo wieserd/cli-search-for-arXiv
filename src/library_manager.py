@@ -67,3 +67,26 @@ def sort_library(library, sort_by, order):
     else:
         print(f"Warning: Unknown sort key '{sort_by}'. No sorting applied.")
         return library
+
+def export_library_to_bibtex(library):
+    """Formats a list of paper dicts as BibTeX entries."""
+    entries = []
+    for paper in library:
+        paper_id = paper.get("id", "unknown")
+        key = paper_id.replace(".", "_").replace("/", "_")
+        authors = " and ".join(paper.get("authors", []))
+        title = paper.get("title", "").replace("\n", " ").strip()
+        year = paper.get("published", "")[:4]
+        pdf_url = paper.get("pdf_url", "")
+        entry = (
+            f"@article{{{key},\n"
+            f"  title={{{title}}},\n"
+            f"  author={{{authors}}},\n"
+            f"  year={{{year}}},\n"
+            f"  eprint={{{paper_id}}},\n"
+            f"  archivePrefix={{arXiv}},\n"
+            f"  url={{{pdf_url}}}\n"
+            f"}}"
+        )
+        entries.append(entry)
+    return "\n\n".join(entries)
