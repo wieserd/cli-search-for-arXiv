@@ -1,6 +1,3 @@
-import time
-import threading
-import os
 from rich.console import Console
 from rich.live import Live
 from rich.spinner import Spinner
@@ -40,7 +37,7 @@ def print_paper_details(paper):
 class LoadingAnimation:
     def __init__(self, message="Loading"):
         self._message = message
-        self._live = Live(console=console, screen=True, refresh_per_second=10)
+        self._live = Live(console=console, screen=False, refresh_per_second=10)
         self._spinner = Spinner("dots", text=Text(message, style="green"))
 
     def start(self):

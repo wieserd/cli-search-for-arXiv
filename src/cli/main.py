@@ -1,10 +1,11 @@
-import os
 from src.arxiv_api import search_arxiv, _extract_keywords
-from src.library_manager import load_library, add_paper_to_library, remove_paper_from_library, save_library, filter_library, sort_library
+from src.library_manager import load_library, add_paper_to_library, remove_paper_from_library, filter_library, sort_library
 from src.downloader import download_pdf
 from src.display_utils import print_papers_list, print_paper_details, LoadingAnimation, print_arxiv_logo
 import requests # Import requests to catch its exceptions
 from datetime import datetime
+import json
+import random
 import time # Import time for delays
 import webbrowser # Import webbrowser for opening URLs
 
@@ -54,12 +55,24 @@ def play_theme():
     except Exception as e:
         print(f"Error opening web browser: {e}")
 
-def _perform_search_and_display(query=None, author=None, title=None, start_date=None, end_date=None):
+def _perform_search_and_display(query=None, author=None, title=None, start_date=None, end_date=None, max_results=10, as_json=False):
     loading_animation = LoadingAnimation("Searching arXiv")
-    loading_animation.start()
+    if not as_json:
+        loading_animation.start()
     try:
-        papers = search_arxiv(query=query, author=author, title=title, start_date=start_date, end_date=end_date)
-        loading_animation.stop()
+        papers = search_arxiv(
+            query=query,
+            author=author,
+            title=title,
+            max_results=max_results,
+            start_date=start_date,
+            end_date=end_date,
+        )
+        if not as_json:
+            loading_animation.stop()
+        if as_json:
+            print(json.dumps(papers, indent=2))
+            return papers
         if not papers:
             print("No papers found for your query.")
             return []
@@ -67,28 +80,33 @@ def _perform_search_and_display(query=None, author=None, title=None, start_date=
         print_papers_list(papers)
         return papers
     except requests.exceptions.RequestException as e:
-        loading_animation.stop()
+        if not as_json:
+            loading_animation.stop()
         print(f"Error connecting to arXiv API: {e}")
         return []
     except ValueError as e:
-        loading_animation.stop()
+        if not as_json:
+            loading_animation.stop()
         print(f"Search error: {e}")
         return []
     except Exception as e:
-        loading_animation.stop()
+        if not as_json:
+            loading_animation.stop()
         print(f"An unexpected error occurred during search: {e}")
         return []
 
-def perform_cli_search(query=None, author=None, title=None, start_date=None, end_date=None):
-    print_arxiv_logo()
-    print("Performing CLI search...")
-    if query: print(f"Query: '{query}'")
-    if author: print(f"Author: '{author}'")
-    if title: print(f"Title: '{title}'")
-    if start_date and end_date:
-        print(f"Date range: {start_date} to {end_date}")
-    _perform_search_and_display(query, author, title, start_date, end_date)
-    print("CLI search complete.")
+def perform_cli_search(query=None, author=None, title=None, start_date=None, end_date=None, max_results=10, as_json=False):
+    if not as_json:
+        print_arxiv_logo()
+        print("Performing CLI search...")
+        if query: print(f"Query: '{query}'")
+        if author: print(f"Author: '{author}'")
+        if title: print(f"Title: '{title}'")
+        if start_date or end_date:
+            print(f"Date range: {start_date or 'any'} to {end_date or 'present'}")
+    _perform_search_and_display(query, author, title, start_date, end_date, max_results=max_results, as_json=as_json)
+    if not as_json:
+        print("CLI search complete.")
 
 def perform_cli_download(arxiv_id):
     print_arxiv_logo()
@@ -113,6 +131,39 @@ def perform_cli_download(arxiv_id):
     except Exception as e:
         print(f"An unexpected error occurred during download: {e}")
     print("CLI download process finished.")
+
+def feeling_lucky_menu():
+    lucky_categories = [
+        "cat:cs.AI",
+        "cat:cs.LG",
+        "cat:cs.CL",
+        "cat:quant-ph",
+        "cat:astro-ph",
+        "cat:physics.gen-ph",
+        "cat:math.PR",
+        "cat:q-bio.NC",
+    ]
+    category = random.choice(lucky_categories)
+    start_offset = random.randint(0, 50)
+    print(f"\nFeeling lucky! Searching {category} (offset {start_offset})...")
+    loading_animation = LoadingAnimation("Finding a random paper")
+    loading_animation.start()
+    try:
+        papers = search_arxiv(query=category, max_results=1, start=start_offset)
+        loading_animation.stop()
+        if not papers:
+            print("No lucky paper found. Please try again.")
+            return
+        handle_paper_actions(papers[0])
+    except requests.exceptions.RequestException as e:
+        loading_animation.stop()
+        print(f"Error connecting to arXiv API: {e}")
+    except ExitProgram:
+        loading_animation.stop()
+        raise
+    except Exception as e:
+        loading_animation.stop()
+        print(f"An unexpected error occurred: {e}")
 
 def search_papers_menu():
     print("\n--- Interactive Search ---")
@@ -145,9 +196,12 @@ def search_papers_menu():
     papers = _perform_search_and_display(query if query else None, author if author else None, title if title else None, start_date, end_date)
     if not papers:
         return
-        
+
+    _browse_papers_menu(papers, heading="Search Results Options")
+
+def _browse_papers_menu(papers, heading="Search Results Options"):
     while True:
-        print("\n--- Search Results Options ---")
+        print(f"\n--- {heading} ---")
         print("Enter paper number for details/actions, 'b' to go back, 'e' to expand, or 'exit' to quit.")
         action = input("Your choice: ").lower().strip()
 
@@ -166,16 +220,16 @@ def search_papers_menu():
                 print("Invalid input. Please enter a number.")
         elif action == 'exit' or action == 'exit arxiv searcher':
             raise ExitProgram
-        
-        try:
-            paper_index = int(action) - 1
-            if 0 <= paper_index < len(papers):
-                selected_paper = papers[paper_index]
-                handle_paper_actions(selected_paper)
-            else:
-                print("Invalid paper number.")
-        except ValueError:
-            print("Invalid input. Please enter a number, 'b', 'e', or 'exit'.")
+        else:
+            try:
+                paper_index = int(action) - 1
+                if 0 <= paper_index < len(papers):
+                    selected_paper = papers[paper_index]
+                    handle_paper_actions(selected_paper)
+                else:
+                    print("Invalid paper number.")
+            except ValueError:
+                print("Invalid input. Please enter a number, 'b', 'e', or 'exit'.")
 
 def expand_on_paper(paper):
     print(f"\nExpanding on: {paper['title']}")
@@ -194,36 +248,7 @@ def expand_on_paper(paper):
         print("\n--- Related Papers ---")
         print_papers_list(related_papers)
 
-        while True:
-            print("\n--- Related Papers Options ---")
-            print("Enter paper number for details/actions, 'b' to go back, 'e' to expand, or 'exit' to quit.")
-            action = input("Your choice: ").lower().strip()
-
-            if action == 'b' or action == 'back':
-                break
-            elif action == 'e' or action == 'expand':
-                expand_action = input("Enter paper number to expand on: ").lower().strip()
-                try:
-                    paper_index = int(expand_action) - 1
-                    if 0 <= paper_index < len(related_papers):
-                        selected_paper = related_papers[paper_index]
-                        expand_on_paper(selected_paper) # Recursive call for further expansion
-                    else:
-                        print("Invalid paper number.")
-                except ValueError:
-                    print("Invalid input. Please enter a number.")
-            elif action == 'exit' or action == 'exit arxiv searcher':
-                raise ExitProgram
-            
-            try:
-                paper_index = int(action) - 1
-                if 0 <= paper_index < len(related_papers):
-                    selected_paper = related_papers[paper_index]
-                    handle_paper_actions(selected_paper)
-                else:
-                    print("Invalid paper number.")
-            except ValueError:
-                print("Invalid input. Please enter a number, 'b', 'e', or 'exit'.")
+        _browse_papers_menu(related_papers, heading="Related Papers Options")
 
     except requests.exceptions.RequestException as e:
         loading_animation.stop()

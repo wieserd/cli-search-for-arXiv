@@ -1,0 +1,20 @@
+[project]
+name = "cli-search-for-arxiv"
+version = "0.1.0"
+description = "A Python CLI tool to search arXiv, manage a local paper library, and download PDFs."
+requires-python = ">=3.9"
+dependencies = [
+    "requests==2.32.3",
+    "feedparser==6.0.11",
+    "rich==13.7.1",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -2,16 +2,22 @@ import json
 import os
 from datetime import datetime
 
-LIBRARY_FILE = "data/library.json"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LIBRARY_FILE = os.path.join(BASE_DIR, "data", "library.json")
 
 def load_library():
     if os.path.exists(LIBRARY_FILE):
-        with open(LIBRARY_FILE, 'r') as f:
-            return json.load(f)
+        try:
+            with open(LIBRARY_FILE, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except (json.JSONDecodeError, OSError) as e:
+            print(f"Warning: Could not read library file ({e}). Starting with empty library.")
+            return []
     return []
 
 def save_library(library):
-    with open(LIBRARY_FILE, 'w') as f:
+    os.makedirs(os.path.dirname(LIBRARY_FILE), exist_ok=True)
+    with open(LIBRARY_FILE, 'w', encoding='utf-8') as f:
         json.dump(library, f, indent=4)
 
 def add_paper_to_library(paper, library):
