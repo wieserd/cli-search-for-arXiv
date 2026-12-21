@@ -25,8 +25,10 @@ You can interact using the number or keyword (e.g., `1` or `search`, `2` or `lib
 ## Command-Line Search Mode
 
 ```bash
-python run.py [--query "your search terms"] [--author "Author Name"] [--title "Paper Title Keywords"] [--start-date YYYY-MM-DD] [--end-date YYYY-MM-DD]
+python run.py [--query "your search terms"] [--author "Author Name"] [--title "Paper Title Keywords"] [--category "cs.LG"] [--start-date YYYY-MM-DD] [--end-date YYYY-MM-DD] [--max-results 10] [--sort-by relevance|submittedDate|lastUpdatedDate] [--sort-order ascending|descending] [--json]
 ```
+
+Use `--json` for machine-readable output (ideal for scripts and AI agents — skips the ASCII logo and loading spinner).
 
 **Examples:**
 
@@ -45,6 +47,10 @@ python run.py [--query "your search terms"] [--author "Author Name"] [--title "P
 * Combine a general query with an author:
   ```bash
   python run.py --query "neural networks" --author "Geoffrey Hinton"
+  ```
+* Return structured JSON for scripts or AI agents:
+  ```bash
+  python run.py --query "transformers" --category cs.CL --max-results 5 --sort-by submittedDate --json
   ```
 
 After executing a command-line search, results are displayed and the program exits.

@@ -19,6 +19,7 @@
 * **Personal Library:** Save, view, filter (title, authors, summary), sort (published, title, authors), and remove papers locally.
 * **PDF & Bulk Download:** Download individual or bulk PDFs with a 3-second delay between downloads to respect arXiv guidelines.
 * **Detailed Paper View:** Display comprehensive details including abstract and PDF URL.
+* **AI & Script Friendly:** Non-interactive CLI flags with `--json` output and `--download-id` let scripts and AI agents search and download papers without menus.
 
 ## Documentation
 
