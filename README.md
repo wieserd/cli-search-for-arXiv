@@ -5,6 +5,12 @@
 
 # arXiv CLI Search
 
+![CI](https://github.com/wieserd/cli-search-for-arXiv/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.9%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Ruff](https://img.shields.io/badge/code%20style-ruff-000000)
+![Stars](https://img.shields.io/github/stars/wieserd/cli-search-for-arXiv?style=social)
+
 `arxiv_cli_search` is a Python-based command-line interface (CLI) tool designed to help researchers and enthusiasts search for academic papers on arXiv, manage a personal library of interesting articles, and bulk download PDFs.
 
 ## Features
